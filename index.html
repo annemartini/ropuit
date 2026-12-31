@@ -617,8 +617,8 @@ const APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navi
 const ROUTE=APPLE?'https://maps.apple.com/?dirflg=d&amp;daddr=':'https://www.google.com/maps/dir/?api=1&amp;destination=';
 const nav=p=>{const s=p.split(', '),i=s.findIndex(x=>/ \d/.test(x));if(i<0)return'';const q=s.slice(i).join(', ').replace(/^Start bij /,'').replace(' ZZ ',' Zuidzijde ');return`<a class="nav" href="${ROUTE}${encodeURIComponent(q+', Nederland')}" target="_blank" rel="noopener" aria-label="Navigeer naar ${q}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21l8-4 8 4z"/></svg>Navigeer hierheen</a>`};
 const naarBuiten=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,MEE=()=>btn('Samen gaan?','','mee');
-// Samen gaan: het afgeschermde deel staat in samen.php. De knoppen verschijnen alleen als dat werkt. Er gaat alleen het uitje mee, niets over de bezoeker.
-let SAMEN=false;const haalSamen=async()=>{try{const a=await fetch('samen.php?stand=1',{cache:'no-store'});SAMEN=a.ok&&(await a.json()).ok===true}catch{}if(SAMEN&&trail.length==1){first=true;home()}};
+// Samen gaan: het afgeschermde deel staat in samen.php. De knoppen ziet alleen wie op dit toestel als deelnemer is ingelogd; meedoen gaat op uitnodiging. Er gaat alleen het uitje mee, niets over de bezoeker.
+let SAMEN=false;const haalSamen=async()=>{try{const a=await fetch('samen.php?stand=1',{cache:'no-store'});SAMEN=a.ok&&(await a.json()).lid===true}catch{}if(SAMEN&&trail.length==1){first=true;home()}};
 const naarSamen=(wat='',wanneer='',datum='')=>{const kaal=t=>new DOMParser().parseFromString(t,'text/html').body.textContent.trim();location.href='samen.php'+(wat?'?'+new URLSearchParams({wat:kaal(wat),wanneer:kaal(wanneer),datum}):'')};
 const PROEF='';
 // Meevragen: in het voorbeeld met Socie een berichtje, op de hoofdpagina een oproep.
