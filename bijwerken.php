@@ -1,11 +1,15 @@
 <?php
-// RopUit bijwerken. Open deze pagina en de website haalt zelf de nieuwste index.html op van GitHub.
+// RopUit bijwerken. Open deze pagina en de website haalt zelf de nieuwste index.html en de nieuwste programma's (.php) op van GitHub.
 // Het adres staat vast, dus er kan nooit iets anders worden opgehaald. Lukt het niet, dan blijft de oude versie staan.
+// Van elk programma dat wordt vervangen, blijft de vorige versie bewaard in de map ropuit-vorige, buiten de website.
 // Zet ook eenmalig de afzender van het postvak goed (een adres op regiobrief.nl, anders weigeren mailboxen de mail).
 declare(strict_types=1);
 ini_set('display_errors', '0');
 const BLAD = __DIR__ . '/index.html';
 const VAK = __DIR__ . '/postvak.php';
+const LIJST = 'https://api.github.com/repos/annemartini/ropuit/contents/?ref=main';
+const RUW = 'https://raw.githubusercontent.com/annemartini/ropuit/';
+const VORIGE = __DIR__ . '/../ropuit-vorige';
 const BRON = ['https://api.github.com/repos/annemartini/ropuit/contents/index.html?ref=main', 'https://raw.githubusercontent.com/annemartini/ropuit/main/index.html'];
 header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
 
@@ -15,10 +19,10 @@ function schrijf(string $pad, string $s): bool {
     if (function_exists('opcache_invalidate')) @opcache_invalidate($pad, true);
     return true;
 }
-function haal(string $u): array {
+function haal(string $u, string $soort = 'application/vnd.github.raw+json'): array {
     if (!function_exists('curl_init')) return ['', 'curl ontbreekt op de server'];
     $c = curl_init($u);
-    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_USERAGENT => 'ropuit.regiobrief.nl', CURLOPT_HTTPHEADER => ['Accept: application/vnd.github.raw+json']]);
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_USERAGENT => 'ropuit.regiobrief.nl', CURLOPT_HTTPHEADER => ["Accept: $soort"]]);
     $s = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE); $f = curl_errno($c);
     return $code === 200 && is_string($s) ? [$s, ''] : ['', "code $code, curl $f"];
 }
@@ -32,6 +36,29 @@ function bladBijwerken(): string {
         return schrijf(BLAD, $s) ? 'Gelukt! RopUit is bijgewerkt.' : 'Ophalen lukt, maar opslaan niet. De oude versie staat er nog.';
     }
     return 'Ophalen lukt nu niet (' . implode('; ', $fout) . '). De oude versie staat er nog.';
+}
+// Programma's: alleen .php-bestanden uit de hoofdmap op GitHub, alleen als ze nieuw zijn, heel zijn aangekomen en geen taalfout hebben.
+function programmasBijwerken(): array {
+    [$s, $f] = haal(LIJST, 'application/vnd.github+json'); $l = json_decode($s, true);
+    if (!is_array($l) || !array_is_list($l)) return ["De programma's konden nu niet worden bekeken ($f). Er is niets veranderd."];
+    if (!is_dir(VORIGE) && !@mkdir(VORIGE, 0700, true)) return ["De programma's: de map voor de vorige versies kan niet worden gemaakt. Er is niets veranderd."];
+    $pad = VORIGE . '/versies.json'; $v = json_decode((string)@file_get_contents($pad), true) ?: []; $uit = []; $n = 0;
+    foreach ($l as $x) {
+        $naam = (string)($x['name'] ?? ''); $sha = (string)($x['sha'] ?? '');
+        if (($x['type'] ?? '') !== 'file' || !preg_match('/^[a-z][a-z0-9-]{1,30}\.php$/', $naam) || !preg_match('/^[a-f0-9]{40}$/', $sha)) continue;
+        $n++; if (($v[$naam] ?? '') === $sha && is_file(__DIR__ . "/$naam")) continue;
+        [$s, $f] = haal("https://api.github.com/repos/annemartini/ropuit/contents/$naam?ref=main"); if ($s === '') [$s, $f] = haal(RUW . "main/$naam");
+        if ($s === '' || sha1('blob ' . strlen($s) . "\0" . $s) !== $sha) { $uit[] = "$naam: niet goed aangekomen. De oude versie staat er nog."; continue; }
+        try { if (!str_starts_with($s, "<?php\n// RopUit")) throw new Exception(); token_get_all($s, TOKEN_PARSE); } catch (Throwable $e) { $uit[] = "$naam: het nieuwe bestand klopt niet. De oude versie staat er nog."; continue; }
+        $doel = __DIR__ . "/$naam"; $oud = is_file($doel) ? (string)file_get_contents($doel) : null;
+        if ($oud !== $s) {
+            if ($oud !== null && !schrijf(VORIGE . "/$naam.txt", $oud)) { $uit[] = "$naam: de vorige versie kon niet worden bewaard. Er is niets veranderd."; continue; }
+            if (!schrijf($doel, $s)) { $uit[] = "$naam: kon niet worden opgeslagen. De oude versie staat er nog."; continue; }
+            $uit[] = "$naam: bijgewerkt.";
+        }
+        $v[$naam] = $sha; schrijf($pad, (string)json_encode($v));
+    }
+    return $uit ?: ["De programma's zijn al de nieuwste versie ($n op GitHub)."];
 }
 function vakHerstellen(): string {
     $s = (string)@file_get_contents(VAK);
@@ -73,7 +100,7 @@ if (!$slot) $regels = ['De server kan nu niets bewaren.'];
 elseif (!flock($slot, LOCK_EX | LOCK_NB) || time() - (int)stream_get_contents($slot) < 30) $regels = ['Er is net al gekeken. Wacht een halve minuut en ververs dan deze pagina.'];
 else {
     ftruncate($slot, 0); rewind($slot); fwrite($slot, (string)time()); fflush($slot);
-    $regels = [bladBijwerken(), vakHerstellen(), codeInloggen('postvak.php', 'Postvak', 'postvak'), codeInloggen('beheer.php', 'Tips en foto’s', 'tips'), codeInloggen('cijfers.php', 'Cijfers', 'cijfers'), sponsorInloggen()];
+    $regels = [bladBijwerken(), ...programmasBijwerken(), vakHerstellen(), codeInloggen('postvak.php', 'Postvak', 'postvak'), codeInloggen('beheer.php', 'Tips en foto’s', 'tips'), codeInloggen('cijfers.php', 'Cijfers', 'cijfers'), sponsorInloggen()];
 }
 ?><!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>RopUit bijwerken</title>
