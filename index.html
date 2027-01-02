@@ -26,6 +26,7 @@ button:focus-visible{outline:4px solid #f2b400;outline-offset:2px}
 <style>.appje #tipknop{min-height:64px;padding:10px 28px;border:0;border-radius:14px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:22px}.kijk p+p,.kijk ul{margin-top:12px}.demo .apart{margin-top:14px}.dagkop{margin-top:10px}.poort{display:block;margin-top:8px;font-size:.88em}.kijk #v-zien{display:block;margin:6px 0 12px} .gf{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #0f2747;background:#cfe1f7;color:#123f7a;display:grid;place-items:center;font-weight:700;font-size:24px}.gmini{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding-top:6px}.gmini .gf{width:36px;height:36px;font-size:17px}.grij{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px 6px;padding-top:8px}.grij p{grid-column:1/-1;font-weight:700}.demo .ev .grij a{position:relative;display:grid;justify-items:center;gap:2px;padding:0;color:var(--ink);font-weight:400;font-size:16px;line-height:1.2;text-decoration:none}.grij a>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;color:inherit}.grij i{position:absolute;top:-4px;left:calc(50% + 11px);width:25px;height:25px;border-radius:50%;border:2px solid #0f2747;background:#ffd24a;display:grid;place-items:center}.grij svg{width:14px;height:14px;fill:#0f2747}</style>
 <style>.zoekvak{display:grid;gap:8px;margin-top:14px}.demo .zoekvak label{font-size:25px;line-height:1.2}.zoekvak>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.zoekvak input{font:inherit;font-size:20px;min-width:0;min-height:60px;border:0;border-radius:14px;padding:0 14px;color:var(--ink);background:#fff}.zoekvak input::placeholder{color:#4d5f78;opacity:1}.zoekvak input:focus-visible{outline:4px solid #f2b400;outline-offset:2px}.demo .zoekvak button{min-height:60px;padding:0 20px}.zoekvak .fout:empty{display:none}.zoekvb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.demo .zoekvb button{min-height:48px;padding:4px 16px;border:2px solid #fff;background:none;color:#fff;border-radius:24px}.demo .zoekvb button b{font-size:18px}
 </style>
+<style>.ofmail{display:grid;gap:8px;font-size:18px;line-height:1.4}.ofmail a,.ev .ofmail a{display:inline-block;padding:8px 0;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}.ev .ofmail a{color:var(--blue)}.demo .ofmail .kop{min-height:52px;text-align:center}.demo .ev .ofmail .kop{background:#e8f1fc}.appje a.mailreg{display:inline-block;min-height:0;padding:8px 0;background:none;color:#fff;font-size:21px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <style>
@@ -172,7 +173,8 @@ button:focus-visible{outline:4px solid #f2b400;outline-offset:2px}
 <div class="appje"><p>Laat het Anne weten. Een paar woorden is genoeg.</p>
 <button type="button" id="tipknop" hidden>Geef het hier door</button>
 <a id="tipapp" href="https://wa.me/31623480007?text=Hallo%20Anne%2C%20ik%20heb%20RopUit%20bekeken.%20Mijn%20tip%20of%20vraag%3A%20" target="_blank" rel="noopener">Stuur Anne een WhatsApp</a>
-<p>Liever een appje? Dat kan naar 06&nbsp;-&nbsp;2348&nbsp;0007.</p></div>
+<p>Liever een appje? Dat kan naar 06&nbsp;-&nbsp;2348&nbsp;0007.</p>
+<p>Lukt dat niet? <a class="mailreg" href="mailto:info@regiobrief.nl?subject=Tip%20of%20vraag%20voor%20RopUit">Stuur dan een mail naar info@regiobrief.nl</a></p></div>
 </div></section>
 <style>
 .spon{background:#fff5d1}.spon .in{padding-block:28px 36px;display:grid;gap:16px}.spon h2{font-size:25px}.spon ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}.spon li{display:grid}
@@ -767,7 +769,17 @@ const T=[
 ['Ik wil iemand spreken','Een praatje, of je vindt iets lastig',PRAAT]];
 const d=document.getElementById('demo');let trail=[],first=true;
 const btn=(a,b,c='')=>`<button type="button" class="${c}"><b>${a}</b>${b?`<span>${b}</span>`:''}</button>`;
+// Onder een WhatsApp-knop: Lukt het niet? Stuur dan een mail. Zelfde tekst, pas gemaakt bij het tikken. Gaat er geen mailprogramma open, dan kun je de tekst kopiëren.
+const MAILNAAR='info@regiobrief.nl';
+const ofMail=w=>{const door=!/wa\.me\/\d/.test(w.href),p=document.createElement('div'),tekst=()=>new URL(w.href).searchParams.get('text')||'';p.className='ofmail';
+ p.innerHTML=`<p>Lukt WhatsApp niet? <a href="mailto:${door?'':MAILNAAR}">${door?'Stuur dit uitje met een mail':'Stuur dan een mail'}</a></p>`;w.after(p);const a=p.querySelector('a');
+ a.addEventListener('click',e=>{const t=tekst();if(!t){e.preventDefault();const f=d.querySelector('.fout');if(f)f.textContent='Kies eerst een onderwerp.';return}
+  a.href=`mailto:${door?'':MAILNAAR}?subject=${encodeURIComponent(door?'Leuk uitje: '+t.split('\n')[0]:'Bericht via RopUit')}&body=${encodeURIComponent(t.replace(/\n/g,'\r\n'))}`;
+  if(p.querySelector('.kop'))return;p.insertAdjacentHTML('beforeend',`<p>Gaat er niets open? Kopieer dan de tekst en plak hem zelf in een mail${door?'':' aan <strong>'+MAILNAAR+'</strong>'}.</p><button type="button" class="kop"><b>Kopieer de tekst</b></button>`);
+  p.querySelector('.kop').addEventListener('click',async k=>{const B=k.currentTarget.firstElementChild;try{await navigator.clipboard.writeText(tekst());B.textContent='Gekopieerd'}catch{B.textContent='Kopiëren lukt hier niet'}})})};
 const draw=(h,acts)=>{d.innerHTML=h;d.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',acts[i]));d.querySelectorAll(SAMEN?'.weg':'.mee,.weg').forEach(b=>b.remove());
+ // Bij elke WhatsApp-knop ook een mail, voor wie op een laptop zit.
+ d.querySelectorAll('a[href*="wa.me/"]').forEach(ofMail);
  // Twee stappen of dieper: naast Terug ook een knop Begin.
  const t=d.querySelector('.back');if(t&&trail.length>2){const r=document.createElement('div'),k=document.createElement('button');r.className='kopknop';k.type='button';k.textContent='Begin';k.addEventListener('click',()=>home());t.replaceWith(r);r.append(t,k)}
  if(!first){if(d.getBoundingClientRect().top<0)d.scrollIntoView();const x=d.querySelector('h2');x.tabIndex=-1;x.focus({preventScroll:true})}first=false};
@@ -1042,7 +1054,7 @@ const meedoen=()=>{const V=[['naam','Je naam','autocomplete="name" maxlength="40
  goed=()=>{hou();if(!mee.naam)return fout('Vul je naam nog in.',q('naam'));if(!mee.plaats)return fout('Vul je woonplaats nog in.',q('plaats'));if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mee.mail))return fout(mee.mail?'Je mailadres klopt niet helemaal. Kijk het nog even na.':'Vul je mailadres nog in. Daar komt je uitnodiging binnen.',q('mail'));fout('');return true},
  brief=()=>`Hallo Anne,\n\nIk wil graag meedoen met Samen gaan op RopUit.\n\nMijn naam: ${mee.naam}\nMijn woonplaats: ${mee.plaats}\nMijn mailadres: ${mee.mail}`+(mee.tel?`\nMijn telefoonnummer: ${mee.tel}`:'');
  draw(btn('Terug','','back')+'<h2>Ik wil graag meedoen</h2><p>Vul dit in. Anne kijkt ernaar en stuurt je een uitnodiging in je mail.</p><div class="veld">'+V.map(([k,l,x])=>`<label for="m-${k}">${l}</label><input id="m-${k}" ${x.includes('type=')?'':'type="text" '}${x} value="${schoon(mee[k])}">`).join('')+'<div class="valstrik" aria-hidden="true"><input id="m-website" type="text" tabindex="-1" autocomplete="off"></div></div><p class="fout" role="alert"></p>'
- +btn('Stuur het naar Anne','','go')+'<p>Of liever met WhatsApp? Dat werkt het best op je telefoon.</p>'+btn('Stuur het met WhatsApp','Alles staat er dan al in','naar')+'<p class="small">Alleen Anne ziet je gegevens. Hij gebruikt ze om je uit te nodigen. Gaat het niet door, dan worden ze na 60 dagen verwijderd.</p>',
+ +btn('Stuur het naar Anne','','go')+'<p>Of liever met WhatsApp? Dat werkt het best op je telefoon. Lukt het niet? Kies dan de gele knop hierboven.</p>'+btn('Stuur het met WhatsApp','Alles staat er dan al in','naar')+'<p class="small">Alleen Anne ziet je gegevens. Hij gebruikt ze om je uit te nodigen. Gaat het niet door, dan worden ze na 60 dagen verwijderd.</p>',
  [()=>{hou();back()},async e=>{const B=e.currentTarget;if(B.disabled||!goed())return;
   if(SVERSIE<12){location.href='mailto:info@regiobrief.nl?subject='+encodeURIComponent('Ik wil graag meedoen met Samen gaan')+'&body='+encodeURIComponent(brief().replace(/\n/g,'\r\n'));return}
   B.disabled=true;B.innerHTML='<b>Even geduld...</b>';const f=new FormData();f.append('doe','aanmelden');f.append('website',q('website').value);for(const k in mee)f.append(k,mee[k]);
@@ -1158,7 +1170,7 @@ const haalSponsors=async()=>{let L=[];try{const a=await fetch('sponsor.php?lijst
 const uwLogo=()=>draw(btn('Terug','','back')+`<h2>Hier uw logo?</h2><article class="card kijk"><p><strong>Waarom sponsors?</strong></p><p>Wij streven naar een volledig gratis dienstverlening. Zijn er genoeg sponsors, dan worden ook de postzegels voor het Regiokaartje gratis. Met uw bijdrage helpt u daaraan mee.</p></article>
 <article class="card kijk"><p><strong>Wat kost het?</strong></p><p>Voor € 25 staat uw logo een maand onderaan RopUit. Wie erop tikt, komt op uw website.</p></article>
 <article class="card kijk"><p><strong>Hoe werkt het?</strong></p><p>Stuur uw logo en uw webadres naar Anne Martini van de Regiobrief. Hij laat u weten hoe u kunt betalen. Is uw bijdrage binnen, dan plaatst hij het logo.</p></article>
-<a class="wa" href="https://wa.me/31623480007?text=${encodeURIComponent('Hallo Anne, ik wil graag met mijn logo op RopUit. Mijn bedrijf of organisatie is: ')}" target="_blank" rel="noopener">Stuur Anne een WhatsApp</a><p>Liever mailen? <a style="color:#fff" href="mailto:info@regiobrief.nl?subject=${encodeURIComponent('Mijn logo op RopUit')}">info@regiobrief.nl</a></p>`,[back]);
+<a class="wa" href="https://wa.me/31623480007?text=${encodeURIComponent('Hallo Anne, ik wil graag met mijn logo op RopUit. Mijn bedrijf of organisatie is: ')}" target="_blank" rel="noopener">Stuur Anne een WhatsApp</a>`,[back]);
 document.getElementById('sponknop').addEventListener('click',()=>{trail=[home];go(uwLogo)();d.scrollIntoView()});
 home();haalTips();haalPost();haalVak();haalSamen();haalSponsors();
 document.getElementById('logo').addEventListener('click',()=>{laatst='';home();scrollTo({top:0})});
