@@ -42,13 +42,38 @@ function vakHerstellen(): string {
     return schrijf(VAK, str_replace($a, $b, $s)) ? 'De afzender van het postvak is hersteld.' : 'Het postvak kon niet worden opgeslagen.';
 }
 
+// Wie nog niet is ingelogd, gaat naar het inlogscherm met de code per mail in plaats van het oude wachtwoord.
+// Nood: achter het adres ?wachtwoord=1 typen, dan komt het oude scherm terug.
+function codeInloggen(string $blad, string $naam, string $p): string {
+    $pad = __DIR__ . '/' . $blad; $s = (string)@file_get_contents($pad);
+    if ($s === '') return "$naam: niet gevonden.";
+    if (strpos($s, '// code-inlog') !== false) return "$naam: inloggen met een code staat goed.";
+    $a = "\nsession_start();\n";
+    if (!is_file(__DIR__ . '/samen.php') || substr_count($s, $a) !== 1 || strpos($s, "session_name('ropuitbeheer')") === false) return "$naam: kon niet worden aangepast. Er is niets veranderd.";
+    $n = str_replace($a, $a . "if (\$_SERVER['REQUEST_METHOD'] === 'GET' && empty(\$_SESSION['wie']) && !isset(\$_GET['wachtwoord'])) { header('Cache-Control: no-store'); header('Location: samen.php?p=$p', true, 302); exit; } // code-inlog\n", $s);
+    $n = str_replace("session_destroy(); header('Location: $blad'", "session_destroy(); header('Location: ./'", $n);
+    try { token_get_all($n, TOKEN_PARSE); } catch (Throwable $e) { return "$naam: kon niet worden aangepast. Er is niets veranderd."; }
+    return schrijf($pad, $n) ? "$naam: je logt nu in met een code per mail." : "$naam: kon niet worden opgeslagen.";
+}
+
+// De sponsorpagina gebruikt dezelfde inlog met een code.
+function sponsorInloggen(): string {
+    $pad = __DIR__ . '/samen.php'; $s = (string)@file_get_contents($pad);
+    if (!is_file(__DIR__ . '/sponsor.php')) return 'Sponsors: sponsor.php staat er nog niet.';
+    if (strpos($s, "'sponsor.php'") !== false) return 'Sponsors: inloggen met een code staat goed.';
+    $n = preg_replace("/(const DOORLOOP = \[[^\]]*?),?\s*\];/", "$1, 'sponsors' => 'sponsor.php'];", $s, -1, $a);
+    $n = str_replace("'postvak', 'tips', 'cijfers'], true)", "'postvak', 'tips', 'cijfers', 'sponsors'], true)", (string)$n, $c);
+    try { if ($a !== 1 || $c !== 1) throw new Exception(); token_get_all($n, TOKEN_PARSE); } catch (Throwable $e) { return 'Sponsors: inloggen kon niet worden gekoppeld. Er is niets veranderd.'; }
+    return schrijf($pad, $n) ? 'Sponsors: je logt in met een code per mail.' : 'Sponsors: kon niet worden opgeslagen.';
+}
+
 // Hooguit eens per halve minuut
 $slot = @fopen(sys_get_temp_dir() . '/ropuit-bijwerken-' . md5(__DIR__), 'c+');
 if (!$slot) $regels = ['De server kan nu niets bewaren.'];
 elseif (!flock($slot, LOCK_EX | LOCK_NB) || time() - (int)stream_get_contents($slot) < 30) $regels = ['Er is net al gekeken. Wacht een halve minuut en ververs dan deze pagina.'];
 else {
     ftruncate($slot, 0); rewind($slot); fwrite($slot, (string)time()); fflush($slot);
-    $regels = [bladBijwerken(), vakHerstellen()];
+    $regels = [bladBijwerken(), vakHerstellen(), codeInloggen('postvak.php', 'Postvak', 'postvak'), codeInloggen('beheer.php', 'Tips en foto’s', 'tips'), codeInloggen('cijfers.php', 'Cijfers', 'cijfers'), sponsorInloggen()];
 }
 ?><!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>RopUit bijwerken</title>
