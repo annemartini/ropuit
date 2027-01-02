@@ -1,6 +1,6 @@
 <?php
 // RopUit, snelkoppeling: geeft het pictogram en de gegevens waarmee RopUit op het scherm van telefoon, tablet of laptop kan.
-// Met ?proef=1 is dit een proefversie van RopUit met de nieuwe knop. De gewone pagina verandert daar niet door.
+// De knop en de uitleg staan in index.html, bij "Zet RopUit op je scherm".
 declare(strict_types=1);
 ini_set('display_errors', '0');
 const ICOON = [
@@ -20,56 +20,4 @@ if (isset($_GET['gegevens'])) {
     exit(json_encode(['id' => '/', 'name' => 'RopUit', 'short_name' => 'RopUit', 'description' => 'Uitjes voor senioren in het Westerkwartier', 'lang' => 'nl', 'start_url' => '/', 'scope' => '/', 'display' => 'standalone', 'background_color' => '#fff5d1', 'theme_color' => '#fff5d1',
         'icons' => [['src' => '/snel.php?icoon=i192', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'], ['src' => '/snel.php?icoon=i512', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'], ['src' => '/snel.php?icoon=m512', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable']]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 }
-if (!isset($_GET['proef'])) { header('Location: ./', true, 302); exit; }
-$js = <<<'KNOP'
-// Zet RopUit op je scherm. Waar het kan met een tik, anders met een korte uitleg voor het apparaat dat iemand gebruikt.
-let snelVraag=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();snelVraag=e;const k=d.querySelector('#snelnu');if(k)k.hidden=false});
-let snelStaat=false;addEventListener('appinstalled',()=>{snelVraag=null;snelStaat=true});
-const snelOpScherm=()=>snelStaat||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const SNELTEKEN={deel:'<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>',plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',meer:'<circle cx="12" cy="12" r="10"/><path d="M7.5 10l4.5 4.5L16.5 10"/>',rij:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',staand:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',streep:'<path d="M4 6h16M4 12h16M4 18h16"/>',scherm:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 7v6M9.5 10.5L12 13l2.5-2.5M8 20h8"/>'};
-const snelT=k=>`<svg class="snt" viewBox="0 0 24 24" aria-hidden="true">${SNELTEKEN[k]}</svg>`;
-// Tekening van het apparaat: de gele ring wijst aan waar de knop zit. Dit zijn plaatjes, geen knoppen.
-const snelBeeld=a=>{const ring=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="17" fill="#ffd24a" stroke="#b3261e" stroke-width="4"/><g transform="translate(${x-10} ${y-10}) scale(.83)" fill="none" stroke="#0f2747" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${SNELTEKEN[k]}</g>`,
- staand=(onder,k)=>`<svg class="snb" viewBox="0 0 300 200" role="img" aria-label="De knop zit ${onder?'onderaan':'rechtsboven op'} je scherm"><rect x="90" y="6" width="120" height="188" rx="16" fill="#fff" stroke="#0f2747" stroke-width="4"/><rect x="92" y="${onder?152:14}" width="116" height="34" fill="#dbe6f4"/><rect x="${onder?102:100}" y="${onder?160:22}" width="66" height="18" rx="9" fill="#fff"/><path d="M108 ${onder?40:72}h84M108 ${onder?58:90}h84M108 ${onder?76:108}h56" stroke="#dbe6f4" stroke-width="8" stroke-linecap="round"/>${ring(188,onder?169:31,k)}<path d="M262 ${onder?169:31}h-44m12-11-12 11 12 11" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
- if(a=='iphone')return/CriOS/.test(navigator.userAgent)?staand(0,'deel'):staand(1,'rij');if(a=='android')return staand(0,'staand');if(a=='samsung')return staand(1,'streep');
- if(a=='ipad')return`<svg class="snb" viewBox="0 0 300 200" role="img" aria-label="De deelknop zit rechtsboven, in de balk met het adres"><rect x="20" y="6" width="226" height="188" rx="14" fill="#fff" stroke="#0f2747" stroke-width="4"/><rect x="22" y="14" width="222" height="36" fill="#dbe6f4"/><rect x="70" y="22" width="112" height="20" rx="10" fill="#fff"/><path d="M44 80h178M44 102h178M44 124h120" stroke="#dbe6f4" stroke-width="10" stroke-linecap="round"/>${ring(212,32,'deel')}<path d="M288 32h-44m12-11-12 11 12 11" fill="none" stroke="#b3261e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;return''};
-const snelApparaat=()=>{const u=navigator.userAgent,pad=/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
- if(/iPhone|iPod/.test(u))return'iphone';if(pad)return'ipad';if(/Android/.test(u))return/SamsungBrowser/.test(u)?'samsung':'android';
- if(/Macintosh/.test(u))return/Chrome|Firefox/.test(u)?'laptop':'mac';return'laptop'};
-// Een venster binnen een andere app, zoals Facebook: daar kan het niet.
-const snelBinnen=()=>{const u=navigator.userAgent,a=snelApparaat();return/FBAN|FBAV|FB_IAB|Instagram|; wv\)/.test(u)||/iphone|ipad/.test(a)&&!/Safari\//.test(u)};
-const SNEL={
-iphone:['iPhone',()=>[/CriOS/.test(navigator.userAgent)?['Kijk in de balk <strong>met het adres van RopUit</strong>, buiten deze pagina. Tik rechts op de deelknop.','','Zo ziet hij eruit: een vakje met een pijltje omhoog.','deel']:['Kijk in de balk <strong>onderaan je scherm</strong>, buiten deze pagina. Tik op de drie puntjes en dan op <strong>Deel</strong>.','','Of tik meteen op dit teken, als je het ziet.','deel'],['Er gaat een lijstje open. Tik daarin op <strong>Toon meer</strong>.','','Een rondje met een pijltje naar beneden. Zie je Zet op beginscherm al staan? Dan is dit niet nodig.','meer'],['Veeg het lijstje omhoog en tik op <strong>Zet op beginscherm</strong>.'],['Tik rechtsboven op <strong>Voeg toe</strong>. Klaar!']]],
-ipad:['iPad',()=>[['Kijk in de balk <strong>helemaal bovenaan je scherm</strong>, buiten deze pagina. Tik rechts op de deelknop.','','Zo ziet hij eruit: een vakje met een pijltje omhoog.','deel'],['Er gaat een lijstje open. Tik daarin op <strong>Toon meer</strong>.','','Een rondje met een pijltje naar beneden. Zie je Zet op beginscherm al staan? Dan is dit niet nodig.','meer'],['Veeg het lijstje omhoog en tik op <strong>Zet op beginscherm</strong>.'],['Tik rechtsboven op <strong>Voeg toe</strong>. Klaar!']]],
-android:['Android-telefoon of tablet',()=>[['Kijk in de balk <strong>bovenaan je scherm</strong>, buiten deze pagina. Tik rechts op de drie puntjes.',''],['Tik op <strong>Toevoegen aan startscherm</strong>.','','Soms staat er: App installeren.'],['Tik op <strong>Installeren</strong> of <strong>Toevoegen</strong>. Klaar!']]],
-samsung:['Samsung, met de app Internet',()=>[['Kijk in de balk <strong>onderaan je scherm</strong>, buiten deze pagina. Tik rechts op de drie streepjes.',''],['Tik op <strong>Toevoegen aan</strong> of <strong>Pagina toevoegen aan</strong>.',''],['Kies <strong>Startscherm</strong> en tik op <strong>Toevoegen</strong>. Klaar!']]],
-laptop:['Windows-laptop of computer',()=>[['Kijk rechts in de adresbalk, naast het adres van RopUit. Klik op het tekentje van een scherm met een pijltje of een plusje.','scherm'],['Klik op <strong>Installeren</strong>.'],['RopUit staat nu tussen je programma’s. Vraagt de computer of hij op het bureaublad of de taakbalk mag? Kies dan <strong>Ja</strong>.','','Zie je het tekentje niet? Druk dan op <strong>Ctrl</strong> en <strong>D</strong> tegelijk. RopUit komt dan bij je favorieten.']]],
-mac:['Mac van Apple',()=>[['Klik bovenaan het scherm op <strong>Archief</strong>.'],['Kies <strong>Voeg toe aan Dock</strong>.'],['Klik op <strong>Voeg toe</strong>. Het zonnetje staat nu onderaan je scherm.']]]};
-const snelUitleg=(a=snelApparaat())=>{const eigen=a==snelApparaat(),[naam,stap]=SNEL[a],binnen=eigen&&snelBinnen();
- draw(btn('Terug','','back')+`<h2>Zet RopUit op je scherm</h2><p class="snk"><img src="snel.php?icoon=i192" alt="" width="76" height="76"><span>Dan tik je voortaan op het zonnetje en je bent er.</span></p>`
- +(binnen?`<article class="card ev meldk"><b>Open RopUit eerst in ${/iphone|ipad/.test(a)?'Safari':'Chrome'}</b><p>Je kijkt nu in een andere app. Daar kan het niet. Ga in ${/iphone|ipad/.test(a)?'Safari':'Chrome'} naar:</p><p><strong>ropuit.regiobrief.nl</strong></p></article>`:'')
- +`<button type="button" class="go" id="snelnu"${eigen&&snelVraag?'':' hidden'}><b>Zet het er nu op</b></button>`
- +(binnen?'':`<h3 class="apart">Zo doe je het op ${/^(iPhone|iPad)/.test(naam)?'je '+naam:/^Mac/.test(naam)?'een '+naam:'je '+naam}</h3>${snelBeeld(a)?`<div class="card snbk">${snelBeeld(a)}</div>`:''}<ol class="snl">`+stap().map(([t,k,n,k2])=>`<li class="card"><div>${t}${n?`<small>${k2?snelT(k2):''}<span>${n}</span></small>`:''}</div>${k?snelT(k):''}</li>`).join('')+'</ol>')
- +(binnen||!/iphone|ipad/.test(a)?'':'<article class="card ev meldk"><b>Zie je die balk of knop niet?</b><p>Dan zit je waarschijnlijk in een venster van een andere app. Kopieer het adres, open <strong>Safari</strong> of <strong>Chrome</strong> en plak het daar.</p><button type="button" class="vertel"><b>Kopieer het adres</b></button></article>')
- +`<p class="small">Het kost niets.${/laptop|mac/.test(a)?'':' Wil je het later weer weg? Houd het zonnetje dan even ingedrukt.'}</p>`+btn('Ik heb een ander apparaat','','tekst'),
- [back,snelNu,...(binnen||!/iphone|ipad/.test(a)?[]:[snelKopie]),go(snelKies)])};
-const snelKopie=async e=>{const B=e.currentTarget.firstElementChild,u=location.origin+(/snel\.php/.test(location.pathname)?location.pathname+location.search:'/');try{await navigator.clipboard.writeText(u);B.textContent='Gekopieerd'}catch{B.textContent=u.replace('https://','')}};
-const snelKies=()=>{const L=Object.keys(SNEL);draw(btn('Terug','','back')+'<h2>Welk apparaat heb je?</h2>'+L.map(k=>btn(SNEL[k][0],'','naar')).join(''),[back,...L.map(k=>go(()=>snelUitleg(k)))])};
-const snelKlaar=()=>draw(btn('Terug','','back')+'<h2>Gelukt!</h2><p class="snk"><img src="snel.php?icoon=i192" alt="" width="76" height="76"><span>Het zonnetje van RopUit staat nu op je apparaat.</span></p><p>Zie je het niet meteen? Kijk dan tussen je andere apps.</p>',[()=>home()]);
-const snelNu=async()=>{const v=snelVraag;if(!v)return go(snelUitleg)();snelVraag=null;try{v.prompt();const k=await v.userChoice;if(k.outcome=='accepted'){snelStaat=true;trail=[home,snelKlaar];snelKlaar()}else{const b=d.querySelector('#snelnu');if(b)b.hidden=true}}catch{go(snelUitleg)()}};
-KNOP;
-$css = <<<'STIJL'
-.snk{display:flex;align-items:center;gap:14px}.snk img{flex:none;border-radius:18px;border:3px solid #fff}.snl{list-style:none;counter-reset:s;margin:0;padding:0!important;display:grid;gap:10px}.snl li{counter-increment:s;display:flex;align-items:center;gap:12px}.snl li::before{content:counter(s);flex:none;width:38px;height:38px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font-weight:700}.snl div{flex:1}.snl small{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--soft);line-height:1.35}.snt{flex:none;width:46px;height:46px;padding:0;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meldk{border:4px solid #f2b400}.snl small .snt{width:36px;height:36px;padding:5px}.snbk{padding:10px}.snb{display:block;width:100%;max-width:330px;height:auto;margin:auto}
-STIJL;
-$h = (string)@file_get_contents(__DIR__ . '/index.html'); $mis = 0;
-foreach ([
-    ["<title>", "<meta name=\"robots\" content=\"noindex\">\n<link rel=\"manifest\" href=\"snel.php?gegevens=1\">\n<link rel=\"apple-touch-icon\" href=\"snel.php?icoon=a180\">\n<meta name=\"apple-mobile-web-app-title\" content=\"RopUit\">\n<meta name=\"theme-color\" content=\"#fff5d1\">\n<script>Object.defineProperty(navigator,'sendBeacon',{value:undefined})</script>\n<title>"],
-    ["</style>\n</head>", $css . "</style>\n</head>"],
-    ['<header class="top">', '<p class="note">Dit is een proef van Anne. De gewone RopUit is niet veranderd.</p>' . "\n" . '<header class="top">'],
-    ["const home=()=>{trail=[home]", $js . "const home=()=>{trail=[home]"],
-    ["+btn('Bekijk het weer','','tekst')", "+(snelOpScherm()?'':btn('Zet RopUit op je scherm','Dan ben je er met één tik','naar'))+btn('Bekijk het weer','','tekst')"],
-    [",go(hoogte),go(weer)", ",go(hoogte),...(snelOpScherm()?[]:[()=>snelVraag?snelNu():go(snelUitleg)()]),go(weer)"],
-] as [$a, $b]) { if (substr_count($h, $a) !== 1) $mis++; $h = str_replace($a, $b, $h); }
-header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
-if ($mis) { http_response_code(500); exit('De proefversie past niet meer op RopUit.'); }
-echo $h;
+header('Location: ./', true, 302);
