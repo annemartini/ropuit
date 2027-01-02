@@ -138,7 +138,7 @@ function herinner(): void {
 }
 
 if (isset($_GET['stand'])) {
-    header('Content-Type: application/json'); header('Cache-Control: no-store'); $uit = ['ok' => function_exists('imagecreatefromjpeg') && function_exists('mail'), 'lid' => (bool)$doetMee, 'versie' => 12];
+    header('Content-Type: application/json'); header('Cache-Control: no-store'); $uit = ['ok' => function_exists('imagecreatefromjpeg') && function_exists('mail'), 'lid' => (bool)$doetMee, 'versie' => 13];
     if ($doetMee) {
         $uit += ['naam' => $IK['naam'], 'zegel' => $S['zegel'], 'gaan' => []];
         foreach ($D['gaan'] as $i => $u) if ($u['tot'] > time()) { $w = []; foreach ($u['wie'] as $k => $x) if (isset($D['leden'][$k])) $w[] = ['id' => $k, 'naam' => $D['leden'][$k]['naam'], 'foto' => (int)$D['leden'][$k]['foto'], 'zegt' => $x['z'] >= 0, 'ik' => $k === $ik]; if ($w) $uit['gaan'][] = ['id' => $i, 'wat' => $u['wat'], 'datum' => $u['datum'], 'wie' => $w]; }
